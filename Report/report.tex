@@ -1,0 +1,3232 @@
+\documentclass[12pt, a4paper]{article}
+
+% --- Packages ---
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\geometry{left=1in, right=1in, top=1in, bottom=1in}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\setlength{\headheight}{14.5pt}
+\addtolength{\topmargin}{-2.5pt}
+\usepackage{afterpage}
+
+% --- Colors ---
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+% --- C Code Style ---
+\lstdefinestyle{cstyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4,
+    language=C
+}
+
+% --- Python Code Style ---
+\lstdefinestyle{pystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4,
+    language=Python
+}
+
+% --- Header/Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Operating Systems Lab Report}
+\rhead{Md. Abdullah Al Mamun Emon \vline ~23701028}
+\cfoot{\thepage}
+
+\begin{document}
+
+\tableofcontents
+
+% ==========================================
+% Experiment 1 (C Example)
+% ==========================================
+\section{Experiment 1: UNIX Permission and umask Calculator}
+
+\subsection{Source Code}
+\begin{lstlisting}[style=cstyle]
+// Declare specific header files
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+// Function to print standard error and then exit
+void print_error(char *code, char *message)
+{
+    fprintf(stderr, "ERROR: %s: %s\n", code, message);
+    exit(1);
+}
+
+// Function to Validate that a string is octal and 4 digits from 0000 to 0777
+void validate_octal(char *str)
+{
+    // Check the length
+    if (strlen(str) != 4)
+    {
+        print_error("E_OCTAL", "mode must be 4-digit octal");
+    }
+
+    // Check for the leading zero
+    if (str[0] != '0')
+    {
+        print_error("E_RANGE", "mode must range from 0000 to 0777");
+    }
+
+    // Check all characters must be digits from '0' to '7'
+    for (int i = 0; i < 4; i++)
+    {
+        if (str[i] < '0' || str[i] > '7')
+        {
+            print_error("E_OCTAL", "argument contains non-octal digits");
+        }
+    }
+}
+
+// Function to print the symbolic string
+void print_symbolic(long mode)
+{
+    printf("OK: SYMBOLIC ");
+
+    // Iterate through the 3 groups: User (2), Group (1), Other (0)
+    for (int i = 2; i >= 0; i--)
+    {
+        // Extract the octal digit for this group (shift by 6, 3, or 0 bits)
+        // 0x7 is binary 111, used to mask out just the last 3 bits
+        int digit = (mode >> (i * 3)) & 0x7;
+
+        // Check 4 (Read), 2 (Write), 1 (Execute)
+        if (digit & 4)
+        {
+            printf("r");
+        }
+        else
+        {
+            printf("-");
+        }
+        if (digit & 2)
+        {
+            printf("w");
+        }
+        else
+        {
+            printf("-");
+        }
+        if (digit & 1)
+        {
+            printf("x");
+        }
+        else
+        {
+            printf("-");
+        }
+    }
+    printf("\n");
+}
+
+int main(int argc, char *argv[])
+{
+    char *mode_str = NULL;
+    char *umask_str = "0000"; // Default umask if not provided
+
+    // Extract the arguments
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--mode") == 0)
+        {
+            if (i + 1 < argc)
+            {
+                mode_str = argv[i + 1];
+            }
+        }
+        else if (strcmp(argv[i], "--umask") == 0)
+        {
+            if (i + 1 < argc)
+            {
+                umask_str = argv[i + 1];
+            }
+        }
+    }
+
+    // Check for missing required argument
+    if (mode_str == NULL)
+    {
+        print_error("E_USAGE", "missing required --mode argument");
+    }
+
+    // Validate the inputs
+    validate_octal(mode_str);
+    validate_octal(umask_str);
+
+    // Convert strings to long (Base 8) using the 'string to long' function
+    long mode = strtol(mode_str, NULL, 8);
+    long umask = strtol(umask_str, NULL, 8);
+
+    // Calculate Effective Mode
+    // Logic: Apply the NOT-mask, then AND with the mode.
+    // Finally, AND with 0777 to ensure no overflow bits
+    long effective = (mode & (~umask)) & 0777;
+
+    // Output Results
+    // %04lo formats the number as Octal (o), Long (l), padded to 4 digits with zeros
+    printf("OK: EFFECTIVE %04lo\n", effective);
+    print_symbolic(effective);
+
+    return 0;
+}
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+./permcalc --mode 0777 --umask 0077
+
+OK: EFFECTIVE 0700
+OK: SYMBOLIC rwx------
+\end{verbatim}
+
+\clearpage
+
+% ==========================================
+% Experiment 2 (C Example)
+% ==========================================
+\section{Experiment 2: POSIX File Copy with open/read/write}
+
+\subsection{Source Code}
+\begin{lstlisting}[style=cstyle]
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h> // For open, close, read, write
+#include <fcntl.h>  // For O_RDONLY, O_CREAT, etc.
+#include <errno.h>  // For checking error causes
+#include <stdint.h> // For uint32_t
+
+#define DEFAULT_BUF_SIZE 4096
+
+// Function to print standard error and then exit
+void print_error(const char *code, const char *msg)
+{
+    fprintf(stderr, "ERROR: %s: %s\n", code, msg);
+    exit(1);
+}
+
+// Standard CRC32 table-less implementation for simplicity
+// It is a hashing like algorithm to verify the src and dst file is identical by matching the same hash
+uint32_t crc32_update(uint32_t crc, const unsigned char *buf, size_t len)
+{
+    crc = ~crc;
+    for (size_t i = 0; i < len; i++)
+    {
+        crc ^= buf[i];
+        for (int j = 0; j < 8; j++)
+        {
+            crc = (crc >> 1) ^ (0xEDB88320 & -(crc & 1));
+        }
+    }
+    return ~crc;
+}
+
+int main(int argc, char *argv[])
+{
+    char *src_path = NULL;
+    char *dst_path = NULL;
+    int buf_size = DEFAULT_BUF_SIZE;
+    int force_flag = 0;
+
+    // Extract the arguments
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--src") == 0 && (i + 1) < argc)
+        {
+            src_path = argv[++i];
+        }
+        else if (strcmp(argv[i], "--dst") == 0 && (i + 1) < argc)
+        {
+            dst_path = argv[++i];
+        }
+        else if (strcmp(argv[i], "--buf") == 0 && (i + 1) < argc)
+        {
+            buf_size = atoi(argv[++i]);
+        }
+        else if (strcmp(argv[i], "--force") == 0)
+        {
+            force_flag = 1;
+        }
+    }
+
+    // Validation
+    if (!src_path || !dst_path)
+    {
+        print_error("E_USAGE", "missing --src or --dst");
+    }
+    if (buf_size < 1 || buf_size > 1048576) // 1 Byte to 1 Mega-Byte
+    {
+        print_error("E_RANGE", "buffer size out of range");
+    }
+
+    // Open Source File
+    int src_fd;
+    if (strcmp(src_path, "-") == 0)
+    {
+        src_fd = STDIN_FILENO; // Read from standard input (0)
+    }
+    else
+    {
+        // O_RDONLY: Open for reading only
+        src_fd = open(src_path, O_RDONLY);
+        if (src_fd < 0)
+        {
+            print_error("E_OPEN_SRC", strerror(errno));
+        }
+    }
+
+    // Open Destination File
+    int flags = O_WRONLY | O_CREAT; // Write only, create if missing
+
+    if (force_flag)
+    {
+        flags |= O_TRUNC; // If force, truncate (wipe) the file
+    }
+    else
+    {
+        flags |= O_EXCL; // If NOT force, fail if file exists
+    }
+
+    // 0666 means read/write for everyone
+    int dst_fd = open(dst_path, flags, 0666);
+    if (dst_fd < 0)
+    {
+        if (errno == EEXIST)
+        {
+            print_error("E_EXISTS", "destination already exists (use --force)");
+        }
+        print_error("E_OPEN_DST", strerror(errno));
+    }
+
+    // The Copy Loop
+    // Allocate the buffer dynamically using malloc
+    unsigned char *buffer = malloc(buf_size);
+    if (!buffer)
+    {
+        print_error("E_MEM", "malloc failed");
+    }
+
+    ssize_t bytes_read;
+    uint32_t crc = 0;
+    long total_bytes = 0;
+
+    // Loop until read returns 0 (End of File)
+    while ((bytes_read = read(src_fd, buffer, buf_size)) > 0)
+    {
+        // Update Stats
+        crc = crc32_update(crc, buffer, bytes_read);
+        total_bytes += bytes_read;
+
+        // Write Handling (Handle Partial Writes)
+        char *ptr = (char *)buffer;
+        ssize_t remaining = bytes_read;
+
+        while (remaining > 0)
+        {
+            ssize_t bytes_written = write(dst_fd, ptr, remaining);
+
+            if (bytes_written < 0)
+            {
+                print_error("E_WRITE", strerror(errno));
+            }
+            remaining -= bytes_written;
+            ptr += bytes_written;
+        }
+    }
+
+    if (bytes_read < 0)
+    {
+        print_error("E_READ", strerror(errno));
+    }
+
+    // Cleanups
+    free(buffer);
+    close(src_fd);
+    if (close(dst_fd) < 0)
+    {
+        print_error("E_CLOSE", strerror(errno));
+    }
+
+    printf("OK: COPIED %ld BYTES\n", total_bytes);
+    printf("OK: CRC32 %08x\n", crc); // %08x prints 8-digit hex
+
+    return 0;
+}
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+printf "OperatingSystemsLab - Emon" > input_unique.txt
+./fdcopy --src input_unique.txt --dst output_unique.bin --force
+
+OK: COPIED 26 BYTES
+OK: CRC32 5e6c829b
+\end{verbatim}
+
+\clearpage
+
+\section{Experiment 3: Directory Listing and Metadata Report (ls + stat subset)}
+\subsection{Source Code}
+\begin{lstlisting}[style=cstyle]
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <dirent.h>   // For opendir, readdir, closedir
+#include <sys/stat.h> // For lstat, struct stat, S_ISDIR, etc.
+#include <errno.h>
+
+// Struct to hold data in memory for sorting
+typedef struct
+{
+    char name[256]; // Max filename length in Linux is usually 255
+    long size;
+    char type; // 'F', 'D', 'L', or 'O'
+} FileEntry;
+
+// Function to print standard error and then exit
+void die(const char *code, const char *msg)
+{
+    fprintf(stderr, "ERROR: %s: %s\n", code, msg);
+    exit(1);
+}
+
+// Compare by Name (Alphabetical)
+int compare_name(const void *a, const void *b)
+{
+    const FileEntry *fa = (const FileEntry *)a;
+    const FileEntry *fb = (const FileEntry *)b;
+    return strcmp(fa->name, fb->name);
+}
+
+// Compare by Size (Ascending), tie-break with Name
+int compare_size(const void *a, const void *b)
+{
+    const FileEntry *fa = (const FileEntry *)a;
+    const FileEntry *fb = (const FileEntry *)b;
+
+    if (fa->size < fb->size)
+    {
+        return -1;
+    }
+    if (fa->size > fb->size)
+    {
+        return 1;
+    }
+    return strcmp(fa->name, fb->name); // Tie-breaker
+}
+
+int main(int argc, char *argv[])
+{
+    char *path = NULL;
+    int sort_by_size = 0; // 0 = Name (Default), 1 = Size
+
+    // Extract arguments
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--path") == 0 && (i + 1) < argc)
+        {
+            path = argv[++i];
+        }
+        else if (strcmp(argv[i], "--sort") == 0 && (i + 1) < argc)
+        {
+            if (strcmp(argv[i + 1], "size") == 0)
+            {
+                sort_by_size = 1;
+            }
+            else if (strcmp(argv[i + 1], "name") == 0)
+            {
+                sort_by_size = 0;
+            }
+            i++;
+        }
+    }
+
+    if (!path)
+    {
+        die("E_USAGE", "missing --path");
+    }
+
+    // Open Directory
+    DIR *d = opendir(path);
+    if (!d)
+    {
+        if (errno == ENOTDIR)
+        {
+            die("E_NOTDIR", "path is not a directory");
+        }
+        die("E_OPEN_DIR", strerror(errno));
+    }
+
+    // Read Entries into Memory
+    int capacity = 100;
+    int count = 0;
+    FileEntry *entries = malloc(sizeof(FileEntry) * capacity); // Dynamic memory allocation using malloc
+
+    struct dirent *dir;
+    while ((dir = readdir(d)) != NULL)
+    {
+        // Skip "." and ".."
+        if (strcmp(dir->d_name, ".") == 0 || strcmp(dir->d_name, "..") == 0)
+        {
+            continue;
+        }
+
+        // Resize if full
+        if (count >= capacity)
+        {
+            capacity *= 2;
+            entries = realloc(entries, sizeof(FileEntry) * capacity);
+        }
+
+        // Copy Name
+        strncpy(entries[count].name, dir->d_name, 255);
+        entries[count].name[255] = '\0'; // Safety null-terminator
+
+        // Get Metadata (lstat)
+        // Need full path: "folder/file.txt"
+        char full_path[1024];
+        snprintf(full_path, sizeof(full_path), "%s/%s", path, dir->d_name);
+
+        struct stat sb;
+        if (lstat(full_path, &sb) == -1)
+        {
+            // If we can't stat it, we usually skip or die. Lab says exit on error.
+            die("E_STAT", strerror(errno));
+        }
+
+        entries[count].size = sb.st_size;
+
+        // Determine Type
+        if (S_ISREG(sb.st_mode))
+        {
+            entries[count].type = 'F'; // Regular File
+        }
+        else if (S_ISDIR(sb.st_mode))
+        {
+            entries[count].type = 'D'; // Directory
+        }
+        else if (S_ISLNK(sb.st_mode))
+        {
+            entries[count].type = 'L'; // Symbolic Link
+        }
+        else
+        {
+            entries[count].type = 'O'; // Other (Socket, Pipe, etc)
+        }
+        count++;
+    }
+    closedir(d);
+
+    // Sort the Entries
+    if (sort_by_size)
+    {
+        qsort(entries, count, sizeof(FileEntry), compare_size);
+    }
+    else
+    {
+        qsort(entries, count, sizeof(FileEntry), compare_name);
+    }
+
+    // Print Output and Calculate Summary
+    int total_f = 0, total_d = 0, total_l = 0, total_o = 0;
+
+    for (int i = 0; i < count; i++)
+    {
+        // Output Format: ENTRY <type> <size> <name>
+        printf("ENTRY %c %ld %s\n",
+               entries[i].type,
+               entries[i].size,
+               entries[i].name);
+
+        // Update Summary Counts
+        if (entries[i].type == 'F')
+        {
+            total_f++;
+        }
+        else if (entries[i].type == 'D')
+        {
+            total_d++;
+        }
+        else if (entries[i].type == 'L')
+        {
+            total_l++;
+        }
+        else
+        {
+            total_o++;
+        }
+    }
+
+    // Summary Line
+    printf("OK: TOTAL %d FILES %d DIRS %d LINKS %d OTHER %d\n",
+           count, total_f, total_d, total_l, total_o);
+
+    free(entries);
+    return 0;
+}
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+./dirreport --path .. --sort size
+
+ENTRY F 78 Tasks.txt
+ENTRY D 4096 E-01
+ENTRY D 4096 E-02
+ENTRY D 4096 E-03
+ENTRY D 4096 E-04
+ENTRY D 4096 E-05
+ENTRY D 4096 E-06
+ENTRY D 4096 E-07
+ENTRY D 4096 E-08
+ENTRY D 4096 E-09
+ENTRY D 4096 E-10
+ENTRY D 4096 E-11
+ENTRY D 4096 E-12
+ENTRY D 4096 E-13
+ENTRY D 4096 E-14
+ENTRY D 4096 E-15
+ENTRY D 4096 E-16
+ENTRY D 4096 E-17
+ENTRY D 4096 E-18
+ENTRY D 4096 E-19
+ENTRY D 4096 E-20
+ENTRY D 4096 Report
+OK: TOTAL 22 FILES 1 DIRS 21 LINKS 0 OTHER 0
+\end{verbatim}
+\clearpage
+
+
+\section{Experiment 4: grep-lite: Deterministic Text Pattern Search}
+\subsection{Source Code}
+\begin{lstlisting}[style=cstyle]
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+
+// Function to print standard error and then exit
+void die(const char *code, const char *msg)
+{
+    fprintf(stderr, "ERROR: %s: %s\n", code, msg);
+    exit(1);
+}
+
+// Function to remove the trailing newline character from a string
+void strip_newline(char *line)
+{
+    size_t len = strlen(line);
+    if (len > 0 && line[len - 1] == '\n')
+    {
+        line[len - 1] = '\0';
+    }
+}
+
+int main(int argc, char *argv[])
+{
+    char *pattern = NULL;
+    char *files_str = NULL;
+
+    // Extract the arguments
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--pattern") == 0 && (i + 1) < argc)
+        {
+            pattern = argv[++i];
+        }
+        else if (strcmp(argv[i], "--files") == 0 && (i + 1) < argc)
+        {
+            files_str = argv[++i];
+        }
+    }
+
+    // Validation
+    if (!pattern)
+    {
+        die("E_USAGE", "missing --pattern");
+    }
+    if (!files_str)
+    {
+        die("E_USAGE", "missing --files");
+    }
+
+    // Reject empty patterns
+    if (strlen(pattern) == 0)
+    {
+        die("E_EMPTY_PATTERN", "pattern must be non-empty");
+    }
+
+    // Process File List
+    // The input is "file1.txt,file2.txt". We need to split this string.
+    // strtok modifies the string, so we work on a copy.
+    char *files_copy = strdup(files_str);
+    if (!files_copy)
+    {
+        die("E_MEM", "strdup failed");
+    }
+
+    int total_matches = 0;
+    int files_processed = 0;
+
+    // strtok gets the first token (filename) before the comma
+    char *filename = strtok(files_copy, ",");
+
+    // Loop through each file in the list
+    while (filename != NULL)
+    {
+        // Skip empty tokens (e.g., "a.txt,,b.txt")
+        if (strlen(filename) == 0)
+        {
+            filename = strtok(NULL, ",");
+            continue;
+        }
+
+        files_processed++;
+
+        FILE *fp = fopen(filename, "r");
+        if (!fp)
+        {
+            die("E_OPEN", strerror(errno));
+        }
+
+        char buffer[2048]; // Buffer to hold one line of text
+        int line_no = 0;
+
+        // Read Line-by-Line
+        // fgets reads until it hits a newline or buffer is full
+        while (fgets(buffer, sizeof(buffer), fp))
+        {
+            line_no++;
+
+            // Pattern Search
+            // strstr returns a pointer if 'pattern' is found in 'buffer', else NULL.
+            // This performs a "literal substring" match.
+            if (strstr(buffer, pattern) != NULL)
+            {
+                // Prepare line for printing (remove \n)
+                strip_newline(buffer);
+
+                // Output: MATCH <file>:<line_no>:<line>
+                printf("MATCH %s:%d:%s\n", filename, line_no, buffer);
+                total_matches++;
+            }
+        }
+
+        if (ferror(fp))
+        {
+            die("E_READ", "error reading file");
+        }
+
+        fclose(fp);
+
+        // Get the next filename from the list
+        filename = strtok(NULL, ",");
+    }
+
+    free(files_copy);
+
+    // Final Summary Output
+    // "OK: MATCHES <k> FILES <n>" [cite: 179]
+    printf("OK: MATCHES %d FILES %d\n", total_matches, files_processed);
+
+    return 0;
+}
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+./greplite --pattern "include" --files greplite.c,code.c
+
+MATCH greplite.c:1:#include <stdio.h>
+MATCH greplite.c:2:#include <stdlib.h>
+MATCH greplite.c:3:#include <string.h>
+MATCH greplite.c:4:#include <errno.h>
+OK: MATCHES 4 FILES 2
+\end{verbatim}
+\clearpage
+
+
+\section{Experiment 5: Process Spawner and Exit-Status Reporter (fork/exec/wait)}
+\subsection{Source Code}
+\begin{lstlisting}[style=cstyle]
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>   // For fork, execvp
+#include <sys/wait.h> // For waitpid, WIFEXITED, etc.
+#include <errno.h>
+
+// Function to print standard error and exit
+void die(const char *code, const char *msg)
+{
+    fprintf(stderr, "ERROR: %s: %s\n", code, msg);
+    exit(1);
+}
+
+int main(int argc, char *argv[])
+{
+    char *cmd = NULL;
+    char *args_str = NULL;
+    int repeat = 1;
+
+    // Extract the arguments
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--cmd") == 0 && (i + 1) < argc)
+        {
+            cmd = argv[++i];
+        }
+        else if (strcmp(argv[i], "--args") == 0 && (i + 1) < argc)
+        {
+            args_str = argv[++i];
+        }
+        else if (strcmp(argv[i], "--repeat") == 0 && (i + 1) < argc)
+        {
+            repeat = atoi(argv[++i]);
+        }
+    }
+
+    if (!cmd)
+        die("E_USAGE", "missing --cmd");
+    if (repeat < 1)
+        die("E_RANGE", "repeat must be >= 1");
+
+    // Prepare Arguments for execvp
+    // execvp needs an array of strings: { "program_name", "arg1", "arg2", NULL }
+    // We need to split the comma-separated --args string.
+
+    char *exec_args[100];
+    int arg_count = 0;
+
+    // First arg is always the command name itself
+    exec_args[arg_count++] = cmd;
+
+    if (args_str)
+    {
+        char *token = strtok(args_str, ",");
+        while (token != NULL)
+        {
+            exec_args[arg_count++] = token;
+            token = strtok(NULL, ",");
+        }
+    }
+    // The array MUST end with NULL so execvp knows where to stop
+    exec_args[arg_count] = NULL;
+
+    for (int i = 1; i <= repeat; i++)
+    {
+
+        // Create the Clone
+        pid_t pid = fork();
+
+        if (pid < 0)
+        {
+            // Fork failed
+            die("E_FORK", strerror(errno));
+        }
+
+        if (pid == 0)
+        {
+            // This code only runs in the child.
+            // Replace current process image with the new command
+            execvp(cmd, exec_args);
+
+            // IF we reach here, execvp failed. The error codes (usually 126 or 127) for exec failure.
+            fprintf(stderr, "ERROR: E_EXEC: %s\n", strerror(errno));
+            exit(127);
+        }
+        else
+        {
+            // This code only runs in the parent.
+
+            // Report Start
+            printf("CHILD %d PID %d START\n", i, pid);
+
+            // Wait for Child
+            int status;
+            if (waitpid(pid, &status, 0) == -1)
+            {
+                die("E_WAIT", strerror(errno));
+            }
+
+            // How Child Died
+            if (WIFEXITED(status))
+            {
+                // Normal exit
+                int exit_code = WEXITSTATUS(status);
+                printf("CHILD %d PID %d EXIT %d\n", i, pid, exit_code);
+            }
+            else if (WIFSIGNALED(status))
+            {
+                // Killed by signal (Segfault, Ctrl+C)
+                int sig_num = WTERMSIG(status);
+                printf("CHILD %d PID %d SIG %d\n", i, pid, sig_num);
+            }
+        }
+    }
+    printf("OK: COMPLETED %d\n", repeat);
+    return 0;
+}
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+./spawnwait --cmd echo --args Test --repeat 3
+
+CHILD 1 PID 236687 START
+Test
+CHILD 1 PID 236687 EXIT 0
+CHILD 2 PID 236688 START
+Test
+CHILD 2 PID 236688 EXIT 0
+CHILD 3 PID 236689 START
+Test
+CHILD 3 PID 236689 EXIT 0
+OK: COMPLETED 3
+\end{verbatim}
+\clearpage
+
+
+\section{Experiment 6: Signal-Based Timeout Supervisor (sigaction + alarm + kill)}
+\subsection{Source Code}
+\begin{lstlisting}[style=cstyle]
+#define _POSIX_C_SOURCE 200809L
+#include <signal.h> // For sigaction, kill, SIGALRM, SIGKILL
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>   // For fork, execvp, alarm
+#include <sys/wait.h> // For waitpid
+#include <errno.h>
+
+// Global flag to track if the alarm went off
+volatile sig_atomic_t timed_out = 0;
+
+// This function runs auto when the OS sends SIGALRM
+void handle_alarm(int sig)
+{
+    timed_out = 1; // Just set the flag and return
+}
+
+// Function to handle error messages
+void die(const char *code, const char *msg)
+{
+    fprintf(stderr, "ERROR: %s: %s\n", code, msg);
+    exit(1);
+}
+
+int main(int argc, char *argv[])
+{
+    char *cmd = NULL;
+    char *args_str = NULL;
+    int seconds = 0;
+
+    // Extract the arguments
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--cmd") == 0 && (i + 1) < argc)
+        {
+            cmd = argv[++i];
+        }
+        else if (strcmp(argv[i], "--args") == 0 && (i + 1) < argc)
+        {
+            args_str = argv[++i];
+        }
+        else if (strcmp(argv[i], "--seconds") == 0 && (i + 1) < argc)
+        {
+            seconds = atoi(argv[++i]);
+        }
+    }
+
+    if (!cmd)
+    {
+        die("E_USAGE", "missing --cmd");
+    }
+    if (seconds < 1 || seconds > 60)
+    {
+        die("E_RANGE", "seconds must be 1..60");
+    }
+
+    // Extract the exec arguments
+    char *exec_args[100];
+    int arg_count = 0;
+    exec_args[arg_count++] = cmd;
+
+    if (args_str)
+    {
+        char *token = strtok(args_str, ",");
+        while (token)
+        {
+            exec_args[arg_count++] = token;
+            token = strtok(NULL, ",");
+        }
+    }
+    exec_args[arg_count] = NULL;
+
+    // If SIGALRM happens, run handle_alarm()
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = handle_alarm;
+
+    sigaction(SIGALRM, &sa, NULL);
+
+    // Fork and Run
+    pid_t pid = fork();
+
+    if (pid < 0)
+    {
+        die("E_FORK", strerror(errno));
+    }
+
+    if (pid == 0)
+    {
+        // Run the command
+        execvp(cmd, exec_args);
+        // If execvp fails, then exit
+        exit(127);
+    }
+
+    // Set the timer
+    alarm(seconds);
+
+    // Wait for the child
+    int status;
+    pid_t w = waitpid(pid, &status, 0);
+
+    // C. Check results
+    if (w == -1 && errno == EINTR)
+    {
+        // Check if it was time-out and alarm
+        if (timed_out)
+        {
+            kill(pid, SIGKILL);    
+            waitpid(pid, &status, 0);
+            printf("OK: TIMEOUT KILLED\n");
+            return 0;
+        }
+    }
+
+    // Disable alarm
+    alarm(0);
+
+    if (WIFEXITED(status))
+    {
+        printf("OK: EXIT %d\n", WEXITSTATUS(status));
+    }
+    else if (WIFSIGNALED(status))
+    {
+        printf("OK: SIG %d\n", WTERMSIG(status));
+    }
+
+    return 0;
+}
+\end{lstlisting}
+
+
+\subsection{Output}
+\begin{verbatim}
+./timeoutwrap --cmd ls --args -la --seconds 5
+
+total 36
+drwxrwxr-x  2 emon emon  4096 Jan 30 00:46 .
+drwxrwxr-x 23 emon emon  4096 Jan 31 09:52 ..
+-rw-rw-r--  1 emon emon   257 Jan 30 00:46 output.txt
+-rwxrwxr-x  1 emon emon 16792 Jan 30 00:45 timeoutwrap
+-rw-rw-r--  1 emon emon  2792 Jan 30 00:44 timeoutwrap.c
+OK: EXIT 0
+\end{verbatim}
+\clearpage
+
+
+
+
+\section{Experiment 7: Pipe-Based Filter Chain (pipe + dup2)}
+\subsection{Source Code}
+\begin{lstlisting}[style=cstyle]
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/wait.h>
+#include <fcntl.h>
+#include <errno.h>
+
+// Function to handle errors
+void die(const char *code, const char *msg)
+{
+    fprintf(stderr, "ERROR: %s: %s\n", code, msg);
+    exit(1);
+}
+
+// Function to extract comma-separated arguments into an exec-ready array
+void parse_args(char *binary, char *arg_str, char **exec_args)
+{
+    int count = 0;
+    exec_args[count++] = binary;
+
+    if (arg_str)
+    {
+        char *token = strtok(arg_str, ",");
+        while (token)
+        {
+            exec_args[count++] = token;
+            token = strtok(NULL, ",");
+        }
+    }
+    exec_args[count] = NULL;
+}
+
+int main(int argc, char *argv[])
+{
+    // Stage
+    struct
+    {
+        char *bin;
+        char *args;
+        char *name;
+        pid_t pid;
+    } stages[3];
+
+    stages[0].name = "producer";
+    stages[1].name = "filter";
+    stages[2].name = "consumer";
+    stages[0].bin = stages[0].args = stages[1].bin = stages[1].args = stages[2].bin = stages[2].args = NULL; // Intialize with NULL
+
+    // Extract the arguments
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--producer") == 0 && (i + 1) < argc)
+        {
+            stages[0].bin = argv[++i];
+        }
+        else if (strcmp(argv[i], "--producer-args") == 0 && (i + 1) < argc)
+        {
+            stages[0].args = argv[++i];
+        }
+        else if (strcmp(argv[i], "--filter") == 0 && (i + 1) < argc)
+        {
+            stages[1].bin = argv[++i];
+        }
+        else if (strcmp(argv[i], "--filter-args") == 0 && (i + 1) < argc)
+        {
+            stages[1].args = argv[++i];
+        }
+        else if (strcmp(argv[i], "--consumer") == 0 && (i + 1) < argc)
+        {
+            stages[2].bin = argv[++i];
+        }
+        else if (strcmp(argv[i], "--consumer-args") == 0 && (i + 1) < argc)
+        {
+            stages[2].args = argv[++i];
+        }
+    }
+
+    if (!stages[0].bin || !stages[1].bin || !stages[2].bin)
+    {
+        die("E_USAGE", "missing --producer, --filter, or --consumer");
+    }
+
+    // Create Pipes
+    int p1[2], p2[2];
+    if (pipe(p1) < 0 || pipe(p2) < 0)
+    {
+        die("E_PIPE", strerror(errno));
+    }
+
+    // Fork Processes (0=Producer, 1=Filter, 2=Consumer)
+    for (int i = 0; i < 3; i++)
+    {
+        stages[i].pid = fork();
+
+        if (stages[i].pid < 0)
+        {
+            die("E_FORK", strerror(errno));
+        }
+        if (stages[i].pid == 0)
+        {
+            // Child Process
+            int null_fd = open("/dev/null", O_WRONLY);
+            dup2(null_fd, STDERR_FILENO);
+
+            if (i == 0)
+            {
+                dup2(p1[1], STDOUT_FILENO);
+
+                close(p1[0]);
+                close(p2[0]);
+                close(p2[1]);
+            }
+            else if (i == 1)
+            {
+                dup2(p1[0], STDIN_FILENO);
+                dup2(p2[1], STDOUT_FILENO);
+
+                close(p1[1]);
+                close(p2[0]);
+            }
+            else
+            {
+                dup2(p2[0], STDIN_FILENO);
+                dup2(null_fd, STDOUT_FILENO);
+
+                close(p1[0]);
+                close(p1[1]);
+                close(p2[1]);
+            }
+            close(null_fd);
+
+            // Prepare Arguments and Execute
+            char *exec_args[100];
+            parse_args(stages[i].bin, stages[i].args, exec_args);
+            execvp(stages[i].bin, exec_args);
+
+            exit(100);
+        }
+    }
+
+    // The parent must close all pipe ends
+    close(p1[0]);
+    close(p1[1]);
+    close(p2[0]);
+    close(p2[1]);
+
+    // Wait for Children
+    int failed = 0;
+
+    // We wait for children in order: Producer, Filter, Consumer
+    for (int i = 0; i < 3; i++)
+    {
+        int status;
+        waitpid(stages[i].pid, &status, 0);
+
+        if (failed)
+        {
+            continue;
+        } // If one already failed, just clean up the rest silently
+
+        if (WIFEXITED(status))
+        {
+            int code = WEXITSTATUS(status);
+            if (code != 0)
+            {
+                // ERROR: E_STAGE: stage <name> exit <code>
+                fprintf(stderr, "ERROR: E_STAGE: stage %s exit %d\n", stages[i].name, code);
+                failed = 1;
+            }
+        }
+        else if (WIFSIGNALED(status))
+        {
+            int sig = WTERMSIG(status);
+            fprintf(stderr, "ERROR: E_STAGE: stage %s sig %d\n", stages[i].name, sig);
+            failed = 1;
+        }
+    }
+
+    if (!failed)
+    {
+        printf("OK: PIPELINE SUCCESS\n");
+    }
+
+    return 0;
+}
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+./pipechain --producer ls --producer-args -1 --filter grep \
+--filter-args ".c" --consumer cat
+
+OK: PIPELINE SUCCESS
+\end{verbatim}
+\clearpage
+
+
+\section{Experiment 8: Shared Memory Counter IPC (shm\_open \texttt{+} mmap \texttt{+} sem\_open)}
+
+\subsection{Source Code}
+\begin{lstlisting}[style=cstyle]
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <fcntl.h>     // For O_CREAT, O_RDWR
+#include <sys/mman.h>  // For shm_open, mmap
+#include <semaphore.h> // For sem_open
+#include <sys/wait.h>
+#include <errno.h>
+#include <stdint.h> // For int64_t
+
+// Function to print errors
+void die(const char *code, const char *msg)
+{
+    fprintf(stderr, "ERROR: %s: %s\n", code, msg);
+    exit(1);
+}
+
+int main(int argc, char *argv[])
+{
+    int procs = 0, iters = 0;
+    char *name = NULL;
+
+    // Extract the arguments
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--procs") == 0 && (i + 1) < argc)
+        {
+            procs = atoi(argv[++i]);
+        }
+        else if (strcmp(argv[i], "--iters") == 0 && (i + 1) < argc)
+        {
+            iters = atoi(argv[++i]);
+        }
+        else if (strcmp(argv[i], "--name") == 0 && (i + 1) < argc)
+        {
+            name = argv[++i];
+        }
+    }
+
+    // Validate Inputs per spec
+    if (procs < 2 || procs > 16)
+    {
+        die("E_RANGE", "procs must be in 2..16");
+    }
+    if (iters < 1 || iters > 100000)
+    {
+        die("E_RANGE", "iters must be in 1..100000");
+    }
+    if (!name)
+    {
+        die("E_USAGE", "missing --name");
+    }
+
+    // Construct names
+    char shm_name[64];
+    char sem_name[64];
+    snprintf(shm_name, sizeof(shm_name), "/shm_%s", name);
+    snprintf(sem_name, sizeof(sem_name), "/sem_%s", name);
+
+    // Create Shared Memory
+    int fd = shm_open(shm_name, O_CREAT | O_RDWR, 0666);
+    if (fd == -1)
+    {
+        die("E_SHM", strerror(errno));
+    }
+
+    // Set the size
+    if (ftruncate(fd, sizeof(int64_t)) == -1)
+    {
+        die("E_SHM", strerror(errno));
+    }
+
+    // Map it into memory
+    int64_t *counter_ptr = mmap(NULL, sizeof(int64_t),
+                                PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (counter_ptr == MAP_FAILED)
+    {
+        die("E_MMAP", strerror(errno));
+    }
+
+    // Initialize counter to 0
+    *counter_ptr = 0;
+
+    // Create Semaphore
+    sem_t *sem = sem_open(sem_name, O_CREAT, 0666, 1);
+    if (sem == SEM_FAILED)
+    {
+        die("E_SEM", strerror(errno));
+    }
+
+    // The fork loop
+    for (int i = 0; i < procs; i++)
+    {
+        pid_t pid = fork();
+        if (pid < 0)
+        {
+            die("E_FORK", strerror(errno));
+        }
+        if (pid == 0)
+        {
+            // Each child increments 'iters' times
+            for (int j = 0; j < iters; j++)
+            {
+                sem_wait(sem);
+                (*counter_ptr)++;
+                sem_post(sem);
+            }
+            exit(0);
+        }
+    }
+
+    // Parent
+    for (int i = 0; i < procs; i++)
+    {
+        wait(NULL);
+    }
+
+    // Read Result & Cleanup 
+    printf("OK: FINAL %ld\n", (long)*counter_ptr);
+
+    // Unmap memory
+    munmap(counter_ptr, sizeof(int64_t));
+    close(fd);
+
+    shm_unlink(shm_name);
+    sem_unlink(sem_name);
+    sem_close(sem);
+
+    return 0;
+}
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+./shmcounter --procs 4 --iters 1000 --name test2
+
+OK: FINAL 4000
+\end{verbatim}
+\clearpage
+
+
+\section{Experiment 9: Threaded Deterministic Reducer (pthreads + mutex)}
+\subsection{Source Code}
+\begin{lstlisting}[style=cstyle]
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <pthread.h> // For pthreads
+#include <errno.h>
+#include <stdint.h> // For int64_t (long long)
+
+// Global Variables
+int64_t global_sum = 0;
+pthread_mutex_t lock; // Lock for global_sum
+
+// Structure
+typedef struct
+{
+    int id;
+    int start;
+    int end;
+} ThreadArgs;
+
+// Helper Function for errors
+void die(const char *code, const char *msg)
+{
+    fprintf(stderr, "ERROR: %s: %s\n", code, msg);
+    exit(1);
+}
+
+// Each thread runs
+void *worker(void *arg)
+{
+    ThreadArgs *data = (ThreadArgs *)arg;
+    int64_t local_sum = 0;
+
+    // Sum numbers from start to end
+    for (int i = data->start; i <= data->end; i++)
+    {
+        local_sum += i;
+    }
+
+    pthread_mutex_lock(&lock); // Lock
+    global_sum += local_sum;
+    pthread_mutex_unlock(&lock); // Unlock
+
+    return NULL;
+}
+
+int main(int argc, char *argv[])
+{
+    int num_threads = 0;
+    int N = 0;
+
+    // Extract the arguments
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--threads") == 0 && (i + 1) < argc)
+        {
+            num_threads = atoi(argv[++i]);
+        }
+        else if (strcmp(argv[i], "--n") == 0 && (i + 1) < argc)
+        {
+            N = atoi(argv[++i]);
+        }
+    }
+
+    if (num_threads < 1 || num_threads > 32)
+    {
+        die("E_RANGE", "threads must be in 1..32");
+    }
+    if (N < 1 || N > 1000000)
+    {
+        die("E_RANGE", "n must be in 1..1000000");
+    }
+
+    // Initialize the Mutex
+    if (pthread_mutex_init(&lock, NULL) != 0)
+    {
+        die("E_MUTEX", "init failed");
+    }
+
+    // Create Threads
+    pthread_t threads[32]; // Array to hold thread IDs
+    ThreadArgs args[32];   // Array to hold arguments for each thread
+
+    // Calculate work partition if N=100, T=4. Chunk size = 25.
+    int chunk_size = N / num_threads;
+    int remainder = N % num_threads;
+    int current_start = 1;
+
+    for (int i = 0; i < num_threads; i++)
+    {
+        args[i].id = i;
+        args[i].start = current_start;
+
+        // Distribute the remainder (if 101 items and 4 threads, one gets 26)
+        int extra = (i < remainder) ? 1 : 0;
+        args[i].end = current_start + chunk_size + extra - 1;
+
+        current_start = args[i].end + 1;
+
+        // Create the thread
+        // pthread_create(&id, attributes, function, argument)
+        if (pthread_create(&threads[i], NULL, worker, &args[i]) != 0)
+        {
+            die("E_THREAD", "create failed");
+        }
+    }
+
+    // Join Threads
+    for (int i = 0; i < num_threads; i++)
+    {
+        pthread_join(threads[i], NULL);
+    }
+
+    // Output Result
+    printf("OK: SUM %ld\n", (long)global_sum);
+    pthread_mutex_destroy(&lock);
+
+    return 0;
+}
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+./thrsum --threads 16 --n 10000
+
+OK: SUM 50005000
+\end{verbatim}
+
+\clearpage
+
+\section{Experiment 10: Bounded Buffer Producer-Consumer with Semaphores (deterministic summary)}
+\subsection{Source Code}
+\begin{lstlisting}[style=cstyle]
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <pthread.h>
+#include <semaphore.h>
+#include <errno.h>
+
+// Shared Resources
+typedef struct
+{
+    int *buffer;
+    int capacity;
+    int in;
+    int out;
+
+    int total_items;
+    int produced_count;
+    int consumed_count;
+
+    sem_t sem_empty;
+    sem_t sem_full;
+    pthread_mutex_t mutex; // Protects the indexes/counts
+} SharedData;
+
+SharedData shared;
+
+// Function to handle errors
+void die(const char *code, const char *msg)
+{
+    fprintf(stderr, "ERROR: %s: %s\n", code, msg);
+    exit(1);
+}
+
+// Producer
+void *producer(void *arg)
+{
+    while (1)
+    {
+        // Wait for an empty slot
+        sem_wait(&shared.sem_empty);
+
+        // Lock the belt
+        pthread_mutex_lock(&shared.mutex);
+
+        // EXIT CHECK
+        if (shared.produced_count >= shared.total_items)
+        {
+            pthread_mutex_unlock(&shared.mutex);
+            sem_post(&shared.sem_empty); 
+            break;
+        }
+
+        int item = shared.produced_count + 1;
+        shared.buffer[shared.in] = item;
+        shared.in = (shared.in + 1) % shared.capacity;
+        shared.produced_count++;
+
+        if (shared.produced_count == shared.total_items)
+        {
+            sem_post(&shared.sem_empty);
+        }
+
+        // Unlock
+        pthread_mutex_unlock(&shared.mutex);
+
+        // Signal that a new plate is ready
+        sem_post(&shared.sem_full);
+    }
+    return NULL;
+}
+
+// Consumer
+void *consumer(void *arg)
+{
+    long long *my_sum = malloc(sizeof(long long));
+    *my_sum = 0;
+
+    while (1)
+    {
+        // Wait for a full plate
+        sem_wait(&shared.sem_full);
+
+        // Lock the belt
+        pthread_mutex_lock(&shared.mutex);
+
+        // EXIT CHECK
+        if (shared.consumed_count >= shared.total_items)
+        {
+            pthread_mutex_unlock(&shared.mutex);
+            sem_post(&shared.sem_full);
+            break;
+        }
+
+        // WORK
+        int item = shared.buffer[shared.out];
+        shared.out = (shared.out + 1) % shared.capacity;
+        shared.consumed_count++;
+        
+        if (shared.consumed_count == shared.total_items)
+        {
+            sem_post(&shared.sem_full);
+        }
+
+        // Unlock
+        pthread_mutex_unlock(&shared.mutex);
+
+        // Signal that a slot is now empty
+        sem_post(&shared.sem_empty);
+
+        // Process the item (Local work)
+        *my_sum += item;
+    }
+    return my_sum;
+}
+
+int main(int argc, char *argv[])
+{
+    int buf_size = 0, producers = 0, consumers = 0, items = 0;
+
+    // Extract the arguments
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--buf") == 0)
+        {
+            buf_size = atoi(argv[++i]);
+        }
+        else if (strcmp(argv[i], "--producers") == 0)
+        {
+            producers = atoi(argv[++i]);
+        }
+        else if (strcmp(argv[i], "--consumers") == 0)
+        {
+            consumers = atoi(argv[++i]);
+        }
+        else if (strcmp(argv[i], "--items") == 0)
+        {
+            items = atoi(argv[++i]);
+        }
+    }
+
+    if (buf_size < 1 || buf_size > 1024)
+    {
+        die("E_RANGE", "buf must be in 1..1024");
+    }
+    if (producers < 1 || consumers < 1 || items < 1)
+    {
+        die("E_RANGE", "invalid counts");
+    }
+
+    shared.buffer = malloc(sizeof(int) * buf_size);
+    shared.capacity = buf_size;
+    shared.total_items = items;
+    shared.produced_count = 0;
+    shared.consumed_count = 0;
+    shared.in = 0;
+    shared.out = 0;
+
+    pthread_mutex_init(&shared.mutex, NULL);
+    sem_init(&shared.sem_empty, 0, buf_size);
+    sem_init(&shared.sem_full, 0, 0);
+
+    // Spawn Threads
+    pthread_t p_threads[16], c_threads[16];
+
+    for (int i = 0; i < producers; i++)
+    {
+        pthread_create(&p_threads[i], NULL, producer, NULL);
+    }
+    for (int i = 0; i < consumers; i++)
+    {
+        pthread_create(&c_threads[i], NULL, consumer, NULL);
+    }
+    // Join Producers
+    for (int i = 0; i < producers; i++)
+    {
+        pthread_join(p_threads[i], NULL);
+    }
+
+    // Join Consumers and Aggregate Sums
+    long long total_sum = 0;
+    for (int i = 0; i < consumers; i++)
+    {
+        void *ret;
+        pthread_join(c_threads[i], &ret);
+        total_sum += *(long long *)ret;
+        free(ret);
+    }
+
+    // Sanity Check
+    if (shared.consumed_count != items)
+    {
+        die("E_INVARIANT", "consumed count mismatch");
+    }
+
+    printf("OK: PRODUCED %d\n", shared.produced_count);
+    printf("OK: CONSUMED %d\n", shared.consumed_count);
+    printf("OK: SUM %lld\n", total_sum);
+
+    free(shared.buffer);
+    sem_destroy(&shared.sem_empty);
+    sem_destroy(&shared.sem_full);
+    pthread_mutex_destroy(&shared.mutex);
+
+    return 0;
+}
+\end{lstlisting}
+
+
+\subsection{Output}
+\begin{verbatim}
+./pcbuf --buf 20 --producers 4 --consumers 4 --items 1000
+
+OK: PRODUCED 1000
+OK: CONSUMED 1000
+OK: SUM 500500
+\end{verbatim}
+\clearpage
+
+
+% --- PLACEHOLDER FOR EXPERIMENTS 3 TO 10 (C CODE) ---
+% Copy the blocks above and change the Section Title, Problem Statement, Code, and Output.
+% Use [style=cstyle] for these.
+
+% ==========================================
+% Experiment 11 (Python Example)
+% ==========================================
+\section{Experiment 11: CPU Scheduling Simulator I (FCFS and Non-preemptive SJF)}
+\subsection{Source Code}
+\begin{lstlisting}[style=pystyle]
+import sys
+import csv
+
+
+# Structure to hold process data
+class Process:
+    def __init__(self, pid, arrival, burst):
+        self.pid = pid
+        self.arrival = int(arrival)
+        self.burst = int(burst)
+        self.start_time = 0
+        self.completion_time = 0
+        self.waiting_time = 0
+        self.turnaround_time = 0
+
+
+def solve(processes, algo_name):
+    procs = [Process(p.pid, p.arrival, p.burst) for p in processes]
+
+    current_time = 0
+    completed = []
+    gantt = []
+
+    # Move from procs to completed list
+    while len(completed) < len(processes):
+        # Remaining list
+        remaining = [p for p in procs if p not in completed]
+        candidates = [p for p in remaining if p.arrival <= current_time]
+
+        if not candidates:
+            # Jump time to the next arrival to skip idle loops
+            next_arrival = min(p.arrival for p in remaining)
+            gantt.append(f"IDLE@{current_time}-{next_arrival}")
+            current_time = next_arrival
+            continue
+
+        # Winner based on Algorithm
+        if algo_name == "FCFS":
+            # Sort by Arrival, then PID
+            candidates.sort(key=lambda x: (x.arrival, x.pid))
+            winner = candidates[0]
+
+        elif algo_name == "SJF":
+            # Sort by Burst, then Arrival, then PID
+            candidates.sort(key=lambda x: (x.burst, x.arrival, x.pid))
+            winner = candidates[0]
+
+        # Run the process
+        winner.start_time = current_time
+        winner.completion_time = current_time + winner.burst
+        winner.turnaround_time = winner.completion_time - winner.arrival
+        winner.waiting_time = winner.turnaround_time - winner.burst
+
+        gantt.append(f"{winner.pid}@{winner.start_time}-{winner.completion_time}")
+
+        current_time = winner.completion_time
+        completed.append(winner)
+
+    # Output
+    print(f"ALG {algo_name}")
+    print("GANTT " + " ".join(gantt))
+
+    avg_wait = sum(p.waiting_time for p in completed) / len(completed)
+    avg_tat = sum(p.turnaround_time for p in completed) / len(completed)
+    print(f"OK: AVG_WAIT {avg_wait:.2f} AVG_TAT {avg_tat:.2f}")
+
+
+try:
+    # Read all lines from Stdin
+    lines = sys.stdin.readlines()
+    if not lines:
+        sys.exit(0)
+
+    # Parse CSV
+    data = []
+    seen_pids = set()
+
+    # Line 0 is header "pid, arrival, burst"
+    for i, line in enumerate(lines[1:]):
+        line = line.strip()
+        if not line:
+            continue
+        parts = line.split(",")
+        if len(parts) != 3:
+            print("ERROR: E_INPUT: malformed csv")
+            sys.exit(1)
+
+        pid, arr, burst = parts[0].strip(), int(parts[1]), int(parts[2])
+
+        if pid in seen_pids:
+            print("ERROR: E_DUPPID: duplicate pid")
+            sys.exit(1)
+        if arr < 0 or burst <= 0:
+            print("ERROR: E_RANGE: invalid time")
+            sys.exit(1)
+
+        seen_pids.add(pid)
+        data.append(Process(pid, arr, burst))
+
+    # FCFS (First-Come, First-Served) and SJF (Shortest Job First)
+    solve(data, "FCFS")
+    solve(data, "SJF")
+
+except ValueError:
+    print("ERROR: E_INPUT: non-integer time")
+    sys.exit(1)
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+printf "pid,arrival,burst\nA,0,10\nB,1,2\nC,2,1" | python3 schedsim1.py
+
+ALG FCFS
+GANTT A@0-10 B@10-12 C@12-13
+OK: AVG_WAIT 6.33 AVG_TAT 10.67
+ALG SJF
+GANTT A@0-10 C@10-11 B@11-13
+OK: AVG_WAIT 6.00 AVG_TAT 10.33
+\end{verbatim}
+
+\clearpage
+
+\section{Experiment 12: CPU Scheduling Simulator II (Round Robin)}
+\subsection{Source Code}
+\begin{lstlisting}[style=pystyle]
+import sys
+import argparse
+from collections import deque
+
+
+# Structure
+class Process:
+    def __init__(self, pid, arrival, burst):
+        self.pid = pid
+        self.arrival = arrival
+        self.burst = burst
+        self.remaining = burst  # Left work
+        self.finish_time = 0
+        self.start_time = -1
+
+
+def solve(processes, quantum):
+    # Sort strictly by Arrival, then PID
+    incoming = sorted(processes, key=lambda x: (x.arrival, x.pid))
+
+    # Ready Queue to store processes
+    queue = deque()
+
+    current_time = 0
+    completed = []
+    gantt = []
+
+    # We need to keep the simulation running if they are in queue and waiting to arrive
+    while queue or incoming:
+
+        # Empty Queue but more coming
+        if not queue and incoming:
+            # Jump time to next arrival
+            next_proc = incoming[0]
+            if next_proc.arrival > current_time:
+                gantt.append(f"IDLE@{current_time}-{next_proc.arrival}")
+                current_time = next_proc.arrival
+
+            # Load all processes that arrive exactly at current_time
+            while incoming and incoming[0].arrival <= current_time:
+                queue.append(incoming.pop(0))
+
+        # Pick next process
+        p = queue.popleft()
+
+        if p.start_time == -1:
+            p.start_time = current_time
+
+        # For Quantum or Remaining, whichever is smaller
+        run_time = min(quantum, p.remaining)
+
+        start_t = current_time
+        end_t = current_time + run_time
+
+        # Update state
+        p.remaining -= run_time
+        current_time = end_t
+        gantt.append(f"{p.pid}@{start_t}-{end_t}")
+
+        # Handle Arrivals during this time slice added to the queue
+        while incoming and incoming[0].arrival <= current_time:
+            queue.append(incoming.pop(0))
+
+        # Check if P is done or needs to re-queue
+        if p.remaining == 0:
+            p.finish_time = current_time
+            completed.append(p)
+        else:
+            # It still has work, go to back of line
+            queue.append(p)
+
+    # Output
+    print("ALG RR")
+    print("GANTT " + " ".join(gantt))
+
+    total_wait = 0
+    total_tat = 0
+    for p in completed:
+        tat = p.finish_time - p.arrival
+        wait = tat - p.burst
+        total_wait += wait
+        total_tat += tat
+
+    print(
+        f"OK: AVG_WAIT {total_wait/len(completed):.2f} AVG_TAT {total_tat/len(completed):.2f}"
+    )
+
+if __name__ == "__main__":
+    if "--q" not in sys.argv:
+        print("ERROR: E_USAGE: missing --q parameter")
+        sys.exit(1)
+
+    try:
+        q_idx = sys.argv.index("--q")
+        quantum = int(sys.argv[q_idx + 1])
+        if quantum < 1 or quantum > 1000:
+            print("ERROR: E_RANGE: quantum must be in 1..1000")
+            sys.exit(1)
+    except (IndexError, ValueError):
+        print("ERROR: E_USAGE: invalid quantum")
+        sys.exit(1)
+
+    lines = sys.stdin.readlines()
+    data = []
+    seen = set()
+
+    try:
+        for line in lines[1:]:  # Skips the header
+            line = line.strip()
+            if not line:
+                continue
+            parts = line.split(",")
+            if len(parts) != 3:
+                print("ERROR: E_INPUT: malformed csv")
+                sys.exit(1)
+
+            pid, arr, burst = parts[0].strip(), int(parts[1]), int(parts[2])
+
+            if pid in seen:
+                print("ERROR: E_DUPPID: duplicate pid")
+                sys.exit(1)
+            if arr < 0 or burst <= 0:
+                print("ERROR: E_RANGE: invalid time")
+                sys.exit(1)
+
+            seen.add(pid)
+            data.append(Process(pid, arr, burst))
+
+        solve(data, quantum)
+
+    except ValueError:
+        print("ERROR: E_INPUT: non-integer input")
+        sys.exit(1)
+
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+printf "pid,arrival,burst\nA,0,10\nB,2,2" | python3 schedsim2.py --q 4
+
+ALG RR
+GANTT A@0-4 B@4-6 A@6-10 A@10-12
+OK: AVG_WAIT 2.00 AVG_TAT 8.00
+\end{verbatim}
+\clearpage
+
+\section{Experiment 13: Priority Scheduling Simulator (Non-preemptive with Aging)}
+\subsection{Source Code}
+\begin{lstlisting}[style=pystyle]
+import sys
+
+
+class Process:
+    def __init__(self, pid, arrival, burst, priority):
+        self.pid = pid
+        self.arrival = int(arrival)
+        self.burst = int(burst)
+        self.base_priority = int(priority)
+        self.effective_priority = int(priority)
+
+        self.start_time = 0
+        self.completion_time = 0
+        self.waiting_time = 0
+        self.turnaround_time = 0
+
+
+def solve(processes):
+    # Sort by arrival
+    procs = [
+        Process(p.pid, p.arrival, p.burst, p.base_priority) for p in processes
+    ]  # Make a copy
+
+    current_time = 0
+    completed = []
+    gantt = []
+
+    while len(completed) < len(processes):
+
+        # Identify Candidates
+        remaining = [p for p in procs if p not in completed]
+        candidates = [p for p in remaining if p.arrival <= current_time]
+
+        if not candidates:
+            next_arrival = min(p.arrival for p in remaining)
+            gantt.append(f"IDLE@{current_time}-{next_arrival}")
+            current_time = next_arrival
+            continue
+
+        # Update Effective Priorities. Rule: Eff_Prio = Base_Prio - (Current_Time - Arrival)
+        for p in candidates:
+            wait_duration = current_time - p.arrival
+            # Aging logic: 1 unit wait = 1 drop in priority value (higher importance)
+            p.effective_priority = max(0, p.base_priority - wait_duration)
+
+        # Lowest Effective Prio -> Earliest Arrival -> PID
+        candidates.sort(key=lambda x: (x.effective_priority, x.arrival, x.pid))
+        winner = candidates[0]
+
+        # 4. Run to Completion
+        winner.start_time = current_time
+        winner.completion_time = current_time + winner.burst
+        winner.turnaround_time = winner.completion_time - winner.arrival
+        winner.waiting_time = winner.turnaround_time - winner.burst
+
+        gantt.append(f"{winner.pid}@{winner.start_time}-{winner.completion_time}")
+        current_time = winner.completion_time
+        completed.append(winner)
+
+    # Output
+    print("ALG PRIO AGING")
+    print("GANTT " + " ".join(gantt))
+
+    avg_wait = sum(p.waiting_time for p in completed) / len(completed)
+    avg_tat = sum(p.turnaround_time for p in completed) / len(completed)
+    print(f"OK: AVG_WAIT {avg_wait:.2f} AVG_TAT {avg_tat:.2f}")
+
+
+if __name__ == "__main__":
+    lines = sys.stdin.readlines()
+    data = []
+    seen = set()
+
+    try:
+        for line in lines[1:]: # Skip Header
+            line = line.strip()
+            if not line:
+                continue
+            parts = line.split(",")
+            if len(parts) != 4:
+                print("ERROR: E_INPUT: malformed csv")
+                sys.exit(1)
+
+            pid = parts[0].strip()
+            arr = int(parts[1])
+            burst = int(parts[2])
+            prio = int(parts[3])
+
+            if pid in seen:
+                print("ERROR: E_DUPPID: duplicate pid")
+                sys.exit(1)
+            if arr < 0 or burst <= 0:
+                print("ERROR: E_RANGE: invalid time")
+                sys.exit(1)
+            if not (0 <= prio <= 99):
+                print("ERROR: E_RANGE: priority must be in 0..99")
+                sys.exit(1)
+
+            seen.add(pid)
+            data.append(Process(pid, arr, burst, prio))
+
+        solve(data)
+
+    except ValueError:
+        print("ERROR: E_INPUT: non-integer input")
+        sys.exit(1)
+
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+printf "pid,arrival,burst,priority\nX,0,5,10\nY,2,2,10" | python3 \
+schedprio.py
+
+ALG PRIO AGING
+GANTT X@0-5 Y@5-7
+OK: AVG_WAIT 1.50 AVG_TAT 5.00
+\end{verbatim}
+\clearpage
+
+\section{Experiment 14: Deadlock Avoidance using Banker's Algorithm}
+\subsection{Source Code}
+\begin{lstlisting}[style=pystyle]
+import sys
+
+
+def solve():
+    try:
+        lines = sys.stdin.readlines()
+        if not lines:
+            return
+
+        def get_line(idx):
+            while idx < len(lines):
+                line = lines[idx].strip()
+                if line and not line.startswith("#"):
+                    return line, idx + 1
+                idx += 1
+            return None, idx
+
+        idx = 0
+
+        # Read Dimensions
+        line, idx = get_line(idx)
+        if not line:
+            return
+        R = int(line)
+
+        line, idx = get_line(idx)
+        P = int(line)
+
+        # Read Total Resources in System
+        line, idx = get_line(idx)
+        total_resources = list(map(int, line.split()))
+
+        # Read Max Matrix
+        max_matrix = []
+        for _ in range(P):
+            line, idx = get_line(idx)
+            max_matrix.append(list(map(int, line.split())))
+
+        # Read Allocated Matrix
+        alloc_matrix = []
+        for _ in range(P):
+            line, idx = get_line(idx)
+            alloc_matrix.append(list(map(int, line.split())))
+
+    except (ValueError, IndexError):
+        print("ERROR: E_INPUT: malformed input")
+        sys.exit(1)
+
+    # 2. Calculate Initial State
+    # Need[i][j] = Max[i][j] - Alloc[i][j]
+    need_matrix = []
+    for i in range(P):
+        row = []
+        for j in range(R):
+            need = max_matrix[i][j] - alloc_matrix[i][j]
+            if need < 0:
+                print("ERROR: E_Sanity: alloc > max")
+                sys.exit(1)
+            row.append(need)
+        need_matrix.append(row)
+
+    # Calculate Currently Available
+    # Available = Total_System - Sum(Allocated_to_all)
+    current_alloc_sum = [0] * R
+    for i in range(P):
+        for j in range(R):
+            current_alloc_sum[j] += alloc_matrix[i][j]
+
+    available = []
+    for j in range(R):
+        avail = total_resources[j] - current_alloc_sum[j]
+        if avail < 0:
+            print("ERROR: E_Sanity: total alloc > system capacity")
+            sys.exit(1)
+        available.append(avail)
+
+    # The Safety Algorithm
+    finish = [False] * P
+    safe_seq = []
+
+    while len(safe_seq) < P:
+        progress_made = False
+
+        for i in range(P):
+            if not finish[i]:
+                # Check if Need <= Available
+                can_allocate = True
+                for j in range(R):
+                    if need_matrix[i][j] > available[j]:
+                        can_allocate = False
+                        break
+
+                if can_allocate:
+                    # Pretend to run process:
+                    for j in range(R):
+                        available[j] += alloc_matrix[i][j]
+
+                    finish[i] = True
+                    safe_seq.append(f"P{i}")
+                    progress_made = True
+
+        if not progress_made:
+            # Deadlock detected.
+            print("FAIL: UNSAFE")
+            sys.exit(0)
+
+    # 4. Success Output
+    print("OK: SAFE " + " ".join(safe_seq))
+
+
+if __name__ == "__main__":
+    solve()
+
+\end{lstlisting}
+
+
+\subsection{Input Text File}
+\begin{verbatim}
+3
+5
+11 5 7
+7 5 3
+3 2 2
+9 0 2
+2 2 2
+4 3 3
+0 1 2
+2 0 0
+3 0 2
+2 1 1
+0 0 2
+\end{verbatim}
+
+\subsection{Output}
+\begin{verbatim}
+python3 banker.py < input.txt
+OK: SAFE P1 P2 P3 P4 P0
+
+python3 banker.py < input.txt
+FAIL: UNSAFE
+\end{verbatim}
+\clearpage
+
+
+\section{Experiment 15: Deadlock Detection via Wait-For Graph Cycle}
+\subsection{Source Code}
+\begin{lstlisting}[style=pystyle]
+import sys
+
+
+def has_cycle(adj_matrix, num_procs):
+    # DFS for cycle detection
+    visited = [False] * num_procs  # List of False Values
+    recursion_stack = [False] * num_procs
+
+    def dfs(u):
+        visited[u] = True
+        recursion_stack[u] = True
+
+        # Check all neighbors
+        for v in range(num_procs):
+            # If there is an edge u -> v
+            if adj_matrix[u][v] == 1:
+                if not visited[v]:
+                    if dfs(v):
+                        return True
+                elif recursion_stack[v]:
+                    return True
+
+        # Remove from recursion stack
+        recursion_stack[u] = False
+        return False
+
+    # Check for disconnected components
+    for i in range(num_procs):
+        if not visited[i]:
+            if dfs(i):
+                return True
+
+    return False
+
+
+if __name__ == "__main__":
+    try:
+        lines = sys.stdin.readlines()
+        # 0 1 0 (P0 waits for P1)
+        # 0 0 1 (P1 waits for P2)
+        # 1 0 0 (P2 waits for P0)
+
+        if not lines:
+            sys.exit(0)
+
+        N = int(lines[0].strip())
+        matrix = []
+
+        for i in range(N):
+            row = list(map(int, lines[i + 1].strip().split()))
+            if len(row) != N:
+                print("ERROR: E_INPUT: matrix dimension mismatch")
+                sys.exit(1)
+            matrix.append(row)
+
+        if has_cycle(matrix, N):
+            print("FAIL: DEADLOCK DETECTED")
+        else:
+            print("OK: NO DEADLOCK")
+
+    except (ValueError, IndexError):
+        print("ERROR: E_INPUT: malformed input")
+        sys.exit(1)
+
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+printf "3\n0 1 0\n0 0 1\n0 0 0" | python3 detect_deadlock.py
+
+OK: NO DEADLOCK
+\end{verbatim}
+\clearpage
+
+\section{Experiment 16: Contiguous Memory Allocation Simulator (First/Best/Worst Fit)}
+\subsection{Source Code}
+\begin{lstlisting}[style=pystyle]
+import sys
+
+
+# Creates Copy
+def get_blocks(original_blocks):
+    return list(original_blocks)
+
+
+def solve(algo_name, original_blocks, processes):
+    # Copy
+    blocks = get_blocks(original_blocks)
+
+    allocations = []
+    success_count = 0
+
+    print(f"ALG {algo_name}")
+
+    for i, p_size in enumerate(processes):
+        chosen_idx = -1
+
+        if algo_name == "FIRST_FIT":
+            # Search from index 0 to end
+            for idx, b_size in enumerate(blocks):
+                if b_size >= p_size:
+                    chosen_idx = idx
+                    break
+
+        elif algo_name == "BEST_FIT":
+            # Find the SMALLEST block that fits
+            best_diff = float("inf")
+            for idx, b_size in enumerate(blocks):
+                if b_size >= p_size:
+                    diff = b_size - p_size
+                    if diff < best_diff:
+                        best_diff = diff
+                        chosen_idx = idx
+
+        elif algo_name == "WORST_FIT":
+            # Find the LARGEST block that fits
+            worst_diff = -1
+            for idx, b_size in enumerate(blocks):
+                if b_size >= p_size:
+                    diff = b_size - p_size
+                    if diff > worst_diff:
+                        worst_diff = diff
+                        chosen_idx = idx
+
+        # Allocate or Fail
+        if chosen_idx != -1:
+            # Success
+            allocations.append(f"PROC {i} SIZE {p_size} -> BLOCK {chosen_idx}")
+            blocks[chosen_idx] -= p_size  # Shrink the block
+            success_count += 1
+        else:
+            # Failure
+            allocations.append(f"PROC {i} SIZE {p_size} -> FAIL")
+
+    # Output Results
+    for line in allocations:
+        print(line)
+    print(f"OK: ALLOCATED {success_count}/{len(processes)}")
+
+
+if __name__ == "__main__":
+    try:
+        lines = sys.stdin.readlines()
+        if not lines:
+            sys.exit(0)
+
+        clean_lines = [l.strip() for l in lines if l.strip()]
+        if len(clean_lines) < 4:
+            pass
+
+        # Block Count
+        try:
+            B = int(clean_lines[0])
+            if B < 0:
+                raise ValueError
+        except:
+            print("ERROR: E_INPUT: invalid block count")
+            sys.exit(1)
+
+        # Block Sizes
+        try:
+            blocks = list(map(int, clean_lines[1].split()))
+            if len(blocks) != B:
+                raise ValueError
+            if any(x < 0 for x in blocks):
+                raise ValueError
+        except:
+            print("ERROR: E_INPUT: invalid block sizes")
+            sys.exit(1)
+
+        # Process Count
+        try:
+            P = int(clean_lines[2])
+            if P < 0:
+                raise ValueError
+        except:
+            print("ERROR: E_INPUT: invalid process count")
+            sys.exit(1)
+
+        # Process Sizes
+        try:
+            procs = list(map(int, clean_lines[3].split()))
+            if len(procs) != P:
+                raise ValueError
+            if any(x <= 0 for x in procs):
+                raise ValueError
+        except:
+            print("ERROR: E_INPUT: invalid process sizes")
+            sys.exit(1)
+
+        solve("FIRST_FIT", blocks, procs)
+        solve("BEST_FIT", blocks, procs)
+        solve("WORST_FIT", blocks, procs)
+
+    except (ValueError, IndexError):
+        print("ERROR: E_INPUT: malformed input")
+        sys.exit(1)
+
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+printf "1\n100\n3\n20 30 60" | python3 memfit.py
+
+ALG FIRST_FIT
+PROC 0 SIZE 20 -> BLOCK 0
+PROC 1 SIZE 30 -> BLOCK 0
+PROC 2 SIZE 60 -> FAIL
+OK: ALLOCATED 2/3
+ALG BEST_FIT
+PROC 0 SIZE 20 -> BLOCK 0
+PROC 1 SIZE 30 -> BLOCK 0
+PROC 2 SIZE 60 -> FAIL
+OK: ALLOCATED 2/3
+ALG WORST_FIT
+PROC 0 SIZE 20 -> BLOCK 0
+PROC 1 SIZE 30 -> BLOCK 0
+PROC 2 SIZE 60 -> FAIL
+OK: ALLOCATED 2/3
+\end{verbatim}
+\clearpage
+
+\section{Experiment 17: Paging Address Translation with Optional TLB}
+\subsection{Source Code}
+\begin{lstlisting}[style=pystyle]
+import sys
+
+
+def solve():
+    # Parse the arguments
+    pagesize = -1
+    tlb_size = -1
+
+    args = sys.argv[1:]
+    for i in range(len(args)):
+        if args[i] == "--pagesize" and (i + 1) < len(args):
+            pagesize = int(args[(i + 1)])
+        elif args[i] == "--tlb" and (i + 1) < len(args):
+            tlb_size = int(args[(i + 1)])
+
+    if pagesize < 256 or pagesize > 65536:
+        print("ERROR: E_INPUT: invalid pagesize")
+        sys.exit(1)
+    if tlb_size < 0 or tlb_size > 64:
+        print("ERROR: E_INPUT: invalid tlb size")
+        sys.exit(1)
+
+    # Read the input data
+    lines = sys.stdin.readlines()
+    clean_lines = [l.strip() for l in lines if l.strip()]
+    ptr = 0
+
+    try:
+        # Read N
+        N = int(clean_lines[ptr])
+        ptr += 1
+
+        # Read Page Table
+        # vpn -> {'pfn': pfn, 'valid': valid}
+        page_table = {}
+        for _ in range(N):
+            parts = list(map(int, clean_lines[ptr].split()))
+            vpn, pfn, valid = parts[0], parts[1], parts[2]
+            page_table[vpn] = {"pfn": pfn, "valid": valid}
+            ptr += 1
+
+        # Read Number of Queries
+        Q = int(clean_lines[ptr])
+        ptr += 1
+
+        queries = []
+        for _ in range(Q):
+            queries.append(int(clean_lines[ptr]))
+            ptr += 1
+
+    except (IndexError, ValueError):
+        print("ERROR: E_INPUT: malformed input")
+        sys.exit(1)
+
+    # Simulation
+    tlb = [None] * tlb_size if tlb_size > 0 else []
+
+    tlb_hits = 0
+    tlb_misses = 0
+
+    for vaddr in queries:
+        vpn = vaddr // pagesize
+        offset = vaddr % pagesize
+
+        pfn = -1
+        hit = False
+        fault = False
+
+        # Check TLB
+        if tlb_size > 0:
+            tlb_index = vpn % tlb_size
+            entry = tlb[tlb_index]
+
+            if entry and entry["vpn"] == vpn:
+                # TLB HIT
+                hit = True
+                pfn = entry["pfn"]
+                tlb_hits += 1
+            else:
+                # TLB MISS
+                tlb_misses += 1
+
+        # If not in TLB then check Page Table
+        if pfn == -1:
+            if vpn in page_table and page_table[vpn]["valid"] == 1:
+                pfn = page_table[vpn]["pfn"]
+
+                # Update TLB only on success
+                if tlb_size > 0:
+                    tlb_index = vpn % tlb_size
+                    tlb[tlb_index] = {"vpn": vpn, "pfn": pfn}
+            else:
+                fault = True
+
+        # Output Result
+        if fault:
+            print(f"OK: VA {vaddr} -> PAGEFAULT")
+        else:
+            paddr = (pfn * pagesize) + offset
+
+            base_msg = f"OK: VA {vaddr} -> PA {paddr}"
+
+            if tlb_size > 0:
+                status = "TLB HIT" if hit else "TLB MISS"
+                print(f"{base_msg} ({status})")
+            else:
+                print(base_msg)
+    if tlb_size > 0:
+        print(f"OK: TLB_HITS {tlb_hits} TLB_MISSES {tlb_misses}")
+
+
+if __name__ == "__main__":
+    solve()
+
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+printf "1\n0 3 1\n1\n1025" | python3 pagetrans.py --pagesize 1024 --tlb 0
+
+OK: VA 1025 -> PAGEFAULT
+\end{verbatim}
+\clearpage
+
+\section{Experiment 18: Page Replacement Simulator (FIFO, LRU, OPT)}
+\subsection{Source Code}
+\begin{lstlisting}[style=pystyle]
+import sys
+
+
+# FIFO
+# Use a 'pointer' that moves circularly (0 -> 1 -> 2 -> 0)
+def run_fifo(size, pages):
+    frames = [-1] * size
+    pointer = 0
+    faults = 0
+
+    for page in pages:
+        if page not in frames:
+            faults += 1
+            # Replace at current pointer
+            frames[pointer] = page
+            pointer = (pointer + 1) % size
+
+    return faults, frames
+
+
+# LRU
+def run_lru(size, pages):
+    frames = [-1] * size
+    last_used = [-1] * size
+    faults = 0
+    time = 0
+
+    for page in pages:
+        time += 1
+
+        if page in frames:
+            idx = frames.index(page)
+            last_used[idx] = time
+        else:
+            # MISS
+            faults += 1
+
+            # Look for empty slot first
+            if -1 in frames:
+                empty_idx = frames.index(-1)
+                frames[empty_idx] = page
+                last_used[empty_idx] = time
+            else:
+                victim_idx = last_used.index(min(last_used))
+                frames[victim_idx] = page
+                last_used[victim_idx] = time
+
+    return faults, frames
+
+
+# OPT
+def run_opt(size, pages):
+    frames = [-1] * size
+    faults = 0
+
+    for i, page in enumerate(pages):
+        if page in frames:
+            continue  # Hit
+
+        # MISS
+        faults += 1
+
+        if -1 in frames:
+            # Fill empty slot
+            frames[frames.index(-1)] = page
+        else:
+            # Evict based on future use
+            furthest_dist = -1
+            victim_idx = -1
+
+            # Check every frame
+            for f_idx, f_page in enumerate(frames):
+                try:
+                    dist = pages[i + 1 :].index(f_page)
+                except ValueError:
+                    dist = float("inf")
+
+                if dist > furthest_dist:
+                    furthest_dist = dist
+                    victim_idx = f_idx
+
+            frames[victim_idx] = page
+
+    return faults, frames
+
+
+if __name__ == "__main__":
+    try:
+        # Parse Arguments
+        if len(sys.argv) != 3 or sys.argv[1] != "--frames":
+            pass  # To Prevent Unwanted Crash
+
+        frames_count = int(sys.argv[2])
+        if frames_count < 1 or frames_count > 64:
+            print("ERROR: E_RANGE: frames must be 1..64")
+            sys.exit(1)
+
+        # Parse Input
+        lines = sys.stdin.readlines()
+        if not lines:
+            sys.exit(0)
+
+        if len(lines) < 2:
+            raise ValueError
+
+        page_list = list(map(int, lines[1].strip().split()))
+        if any(p < 0 for p in page_list):
+            print("ERROR: E_RANGE: page numbers must be >= 0")
+            sys.exit(1)
+
+        # Run Simulations
+        algos = [("FIFO", run_fifo), ("LRU", run_lru), ("OPT", run_opt)]
+
+        for name, func in algos:
+            f, final_frames = func(frames_count, page_list)
+            print(f"ALG {name}")
+            print(f"OK: FAULTS {f}")
+            # Format list: [2, 1, 3] -> "2 1 3"
+            final_str = " ".join(map(str, final_frames))
+            print(f"OK: FINAL {final_str}")
+
+    except (ValueError, IndexError):
+        print("ERROR: E_INPUT: malformed input")
+        sys.exit(1)
+
+\end{lstlisting}
+\subsection{Output}
+\begin{verbatim}
+printf "5\n1 2 3 4 1" | python3 pagerepl.py --frames 3
+
+ALG FIFO
+OK: FAULTS 5
+OK: FINAL 4 1 3
+ALG LRU
+OK: FAULTS 5
+OK: FINAL 4 1 3
+ALG OPT
+OK: FAULTS 4
+OK: FINAL 1 4 3
+\end{verbatim}
+\clearpage
+
+\section{Experiment 19: File Allocation Strategy Simulator (Contiguous, Linked, Indexed)}
+\subsection{Source Code}
+\begin{lstlisting}[style=pystyle]
+import sys
+
+
+# Creates Copy
+def get_free_set(free_list):
+    return set(free_list)
+
+
+# CONTIGUOUS
+def solve_contiguous(total_blocks, free_list, files):
+    print("ALG CONTIGUOUS")
+
+    # We use a set for fast lookup, but we need to scan the whole disk range (0..N-1)
+    free_set = get_free_set(free_list)
+
+    for fname, fsize in files:
+        start_block = -1
+
+        # Naive scan
+        # We want the smallest start block
+        for i in range(total_blocks):
+            if i + fsize > total_blocks:
+                break
+
+            is_valid = True
+            for k in range(i, i + fsize):
+                if k not in free_set:
+                    is_valid = False
+                    break
+
+            if is_valid:
+                start_block = i
+                break
+
+        if start_block != -1:
+            # Allocate!
+            print(f"FILE {fname} -> START {start_block} LEN {fsize}")
+            # Remove from free set
+            for k in range(start_block, start_block + fsize):
+                free_set.remove(k)
+        else:
+            print(f"FILE {fname} -> FAIL")
+
+
+# LINKED
+def solve_linked(total_blocks, free_list, files):
+    print("ALG LINKED")
+    free_set = get_free_set(free_list)
+
+    for fname, fsize in files:
+        # Check if enough blocks exist
+        if len(free_set) >= fsize:
+            # Pick the smallest available blocks
+            # We sort the available ones and take the top 'fsize'
+            available = sorted(list(free_set))
+            allocated = available[:fsize]
+
+            # Remove from pool
+            for b in allocated:
+                free_set.remove(b)
+
+            # CHAIN b1->b2->...
+            chain_str = "->".join(map(str, allocated))
+            print(f"FILE {fname} -> CHAIN {chain_str}")
+        else:
+            print(f"FILE {fname} -> FAIL")
+
+
+# INDEXED
+def solve_indexed(total_blocks, free_list, files):
+    print("ALG INDEXED")
+    free_set = get_free_set(free_list)
+
+    for fname, fsize in files:
+        needed = fsize + 1  # Data + Index
+
+        if len(free_set) >= needed:
+            available = sorted(list(free_set))
+
+            # First block is Index
+            index_block = available[0]
+            # Remaining blocks are Data
+            data_blocks = available[1:needed]
+
+            # Remove from pool
+            free_set.remove(index_block)
+            for b in data_blocks:
+                free_set.remove(b)
+
+            # INDEX i DATA b1,b2,...
+            data_str = ",".join(map(str, data_blocks))
+            print(f"FILE {fname} -> INDEX {index_block} DATA {data_str}")
+        else:
+            print(f"FILE {fname} -> FAIL")
+
+
+if __name__ == "__main__":
+    try:
+        lines = sys.stdin.readlines()
+        clean = [l.strip() for l in lines if l.strip()]
+        if not clean:
+            sys.exit(0)
+
+        N = int(clean[0])
+
+        F = int(clean[1])
+
+        if F > 0:
+            free_list = list(map(int, clean[2].split()))
+        else:
+            free_list = []
+
+        if len(set(free_list)) != len(free_list):
+            print("ERROR: E_DUPBLOCK: free block list must contain unique IDs")
+            sys.exit(1)
+        if any(b < 0 or b >= N for b in free_list):
+            print("ERROR: E_RANGE: block id out of range")
+            sys.exit(1)
+
+        M_idx = 3
+
+        if F == 0:
+            pass
+
+        M = int(clean[3])
+
+        files = []
+        # Name Size
+        for i in range(M):
+            parts = clean[4 + i].split()
+            name = parts[0]
+            size = int(parts[1])
+            if size <= 0:
+                print("ERROR: E_RANGE: file size must be > 0")
+                sys.exit(1)
+            files.append((name, size))
+
+        # Run Simulations
+        solve_contiguous(N, free_list, files)
+        solve_linked(N, free_list, files)
+        solve_indexed(N, free_list, files)
+
+    except (ValueError, IndexError):
+        print("ERROR: E_INPUT: malformed input")
+        sys.exit(1)
+
+\end{lstlisting}
+\subsection{Output}
+\begin{verbatim}
+printf "5\n3\n0 2 4\n1\nTestFile 2" | python3 filealloc.py
+
+ALG CONTIGUOUS
+FILE TestFile -> FAIL
+ALG LINKED
+FILE TestFile -> CHAIN 0->2
+ALG INDEXED
+FILE TestFile -> INDEX 0 DATA 2,4
+\end{verbatim}
+\clearpage
+
+
+\section{Experiment 20: Disk Scheduling Simulator (FCFS, SSTF, SCAN, C-SCAN)}
+\subsection{Source Code}
+\begin{lstlisting}[style=pystyle]
+import sys
+
+
+def solve_fcfs(start, requests):
+    moves = 0
+    curr = start
+    order = []
+
+    for r in requests:
+        moves += abs(r - curr)
+        curr = r
+        order.append(r)
+
+    return order, moves
+
+
+def solve_sstf(start, requests):
+    # Work on Copy
+    pending = list(requests)
+    curr = start
+    moves = 0
+    order = []
+
+    while pending:
+        best = min(pending, key=lambda x: (abs(x - curr), x))
+
+        moves += abs(best - curr)
+        curr = best
+        order.append(best)
+
+        # Remove *one* instance of best
+        pending.remove(best)
+
+    return order, moves
+
+
+def solve_scan(start, max_cyl, direction, requests):
+
+    curr = start
+    moves = 0
+    order = []
+
+    sorted_reqs = sorted(requests)
+
+    left_reqs = [r for r in sorted_reqs if r < start]
+    right_reqs = [r for r in sorted_reqs if r >= start]
+
+    if direction == "right":
+        # Go Right
+        for r in right_reqs:
+            moves += abs(r - curr)
+            curr = r
+            order.append(r)
+
+        # Hit Boundary (Max)
+        boundary = max_cyl
+        moves += abs(boundary - curr)
+        curr = boundary
+
+        # Go Left (Reverse)
+        for r in reversed(left_reqs):
+            moves += abs(r - curr)
+            curr = r
+            order.append(r)
+
+    else:
+        # Go Left
+        for r in reversed(left_reqs):
+            moves += abs(r - curr)
+            curr = r
+            order.append(r)
+
+        # Hit Boundary (0)
+        boundary = 0
+        moves += abs(boundary - curr)
+        curr = boundary
+
+        # Go Right
+        for r in right_reqs:
+            moves += abs(r - curr)
+            curr = r
+            order.append(r)
+
+    return order, moves
+
+
+def solve_cscan(start, max_cyl, direction, requests):
+    curr = start
+    moves = 0
+    order = []
+
+    sorted_reqs = sorted(requests)
+    left_reqs = [r for r in sorted_reqs if r < start]
+    right_reqs = [r for r in sorted_reqs if r >= start]
+
+    if direction == "right":
+        # Right
+        for r in right_reqs:
+            moves += abs(r - curr)
+            curr = r
+            order.append(r)
+
+        # Hit Boundary
+        moves += abs(max_cyl - curr)
+        curr = max_cyl
+
+        # The Jump (Max -> 0)
+        moves += abs(0 - curr)
+        curr = 0
+
+        # Left (Ascending from 0)
+        for r in left_reqs:
+            moves += abs(r - curr)
+            curr = r
+            order.append(r)
+
+    else:
+        # Left
+        for r in reversed(left_reqs):
+            moves += abs(r - curr)
+            curr = r
+            order.append(r)
+
+        # Hit Boundary
+        moves += abs(0 - curr)
+        curr = 0
+
+        # The Jump (0 -> Max)
+        moves += abs(max_cyl - curr)
+        curr = max_cyl
+
+        # Right (Descending from Max)
+        for r in reversed(right_reqs):
+            moves += abs(r - curr)
+            curr = r
+            order.append(r)
+
+    return order, moves
+
+
+if __name__ == "__main__":
+    try:
+        # Parse Args
+        args = sys.argv[1:]
+        max_c = -1
+        start_pos = -1
+        direction = ""
+
+        # Simple loop parser
+        for i in range(len(args)):
+            if args[i] == "--max" and i + 1 < len(args):
+                max_c = int(args[i + 1])
+            elif args[i] == "--start" and i + 1 < len(args):
+                start_pos = int(args[i + 1])
+            elif args[i] == "--dir" and i + 1 < len(args):
+                direction = args[i + 1]
+
+        # Validate
+        if max_c < 1:
+            print("ERROR: E_RANGE: max must be >= 1")
+            sys.exit(1)
+        if start_pos < 0 or start_pos > max_c:
+            print("ERROR: E_RANGE: start must be 0..max")
+            sys.exit(1)
+        if direction not in ["left", "right"]:
+            print("ERROR: E_DIR: invalid direction")
+            sys.exit(1)
+
+        # Parse Input Stdin
+        lines = sys.stdin.readlines()
+        if not lines:
+            sys.exit(0)
+
+        # Count (L)
+        # Requests
+        reqs = list(map(int, lines[1].strip().split()))
+
+        # Validate Requests
+        if any(r < 0 or r > max_c for r in reqs):
+            print("ERROR: E_RANGE: request cylinders must be in 0..max")
+            sys.exit(1)
+
+        # Run Algorithms
+        # FCFS
+        o, m = solve_fcfs(start_pos, reqs)
+        print("ALG FCFS")
+        print(f"OK: ORDER {' '.join(map(str, o))}")
+        print(f"OK: MOVES {m}")
+
+        # SSTF
+        o, m = solve_sstf(start_pos, reqs)
+        print("ALG SSTF")
+        print(f"OK: ORDER {' '.join(map(str, o))}")
+        print(f"OK: MOVES {m}")
+
+        # SCAN
+        o, m = solve_scan(start_pos, max_c, direction, reqs)
+        print("ALG SCAN")
+        print(f"OK: ORDER {' '.join(map(str, o))}")
+        print(f"OK: MOVES {m}")
+
+        # C-SCAN
+        o, m = solve_cscan(start_pos, max_c, direction, reqs)
+        print("ALG C-SCAN")
+        print(f"OK: ORDER {' '.join(map(str, o))}")
+        print(f"OK: MOVES {m}")
+
+    except (ValueError, IndexError):
+        print("ERROR: E_INPUT: malformed input")
+        sys.exit(1)
+
+\end{lstlisting}
+
+\subsection{Output}
+\begin{verbatim}
+printf "2\n45 55" | python3 disksched.py --max 100 --start 50 --dir right
+
+ALG FCFS
+OK: ORDER 45 55
+OK: MOVES 15
+ALG SSTF
+OK: ORDER 45 55
+OK: MOVES 15
+ALG SCAN
+OK: ORDER 55 45
+OK: MOVES 105
+ALG C-SCAN
+OK: ORDER 55 45
+OK: MOVES 195
+\end{verbatim}
+\clearpage
+
+
+
+
+
+\end{document}

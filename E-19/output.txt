@@ -1,0 +1,8 @@
+printf "5\n3\n0 2 4\n1\nTestFile 2" | python3 filealloc.py
+
+ALG CONTIGUOUS
+FILE TestFile -> FAIL
+ALG LINKED
+FILE TestFile -> CHAIN 0->2
+ALG INDEXED
+FILE TestFile -> INDEX 0 DATA 2,4

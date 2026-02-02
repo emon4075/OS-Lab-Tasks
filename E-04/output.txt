@@ -1,0 +1,7 @@
+./greplite --pattern "include" --files greplite.c,code.c
+
+MATCH greplite.c:1:#include <stdio.h>
+MATCH greplite.c:2:#include <stdlib.h>
+MATCH greplite.c:3:#include <string.h>
+MATCH greplite.c:4:#include <errno.h>
+OK: MATCHES 4 FILES 2

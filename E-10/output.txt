@@ -1,0 +1,5 @@
+./pcbuf --buf 20 --producers 4 --consumers 4 --items 1000
+
+OK: PRODUCED 1000
+OK: CONSUMED 1000
+OK: SUM 500500

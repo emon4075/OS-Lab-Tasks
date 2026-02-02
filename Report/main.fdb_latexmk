@@ -1,0 +1,12 @@
+# Fdb version 3
+["pdflatex"] 1769839623 "/home/emon/Operating Systems Lab/Report/main.tex" "main.pdf" "main" 1769839623
+  "/etc/texmf/web2c/texmf.cnf" 1769651825 475 c0e671620eb5563b2130f56340a5fde8 ""
+  "/home/emon/Operating Systems Lab/Report/main.tex" 1769839623 0 d41d8cd98f00b204e9800998ecf8427e ""
+  "/usr/share/texlive/texmf-dist/web2c/texmf.cnf" 1644012257 39432 7155514e09a3d69036fac785183a21c2 ""
+  "/usr/share/texmf/web2c/texmf.cnf" 1644012257 39432 7155514e09a3d69036fac785183a21c2 ""
+  "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1769651912 1435913 595f710426bce3d51d7b1d6e31e0a436 ""
+  "main.aux" 1769839623 32 3985256e7290058c681f74d7a3565a19 ""
+  "main.tex" 1769839623 0 d41d8cd98f00b204e9800998ecf8427e ""
+  (generated)
+  "main.log"
+  "main.pdf"

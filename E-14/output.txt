@@ -1,0 +1,5 @@
+python3 banker.py < input.txt
+OK: SAFE P1 P2 P3 P4 P0
+
+python3 banker.py < input.txt
+FAIL: UNSAFE

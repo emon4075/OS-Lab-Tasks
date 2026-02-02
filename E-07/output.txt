@@ -1,0 +1,3 @@
+./pipechain --producer ls --producer-args -1 --filter grep --filter-args ".c" --consumer cat
+
+OK: PIPELINE SUCCESS

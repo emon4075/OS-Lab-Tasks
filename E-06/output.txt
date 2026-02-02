@@ -1,0 +1,9 @@
+./timeoutwrap --cmd ls --args -la --seconds 5
+
+total 36
+drwxrwxr-x  2 emon emon  4096 Jan 30 00:46 .
+drwxrwxr-x 23 emon emon  4096 Jan 31 09:52 ..
+-rw-rw-r--  1 emon emon   257 Jan 30 00:46 output.txt
+-rwxrwxr-x  1 emon emon 16792 Jan 30 00:45 timeoutwrap
+-rw-rw-r--  1 emon emon  2792 Jan 30 00:44 timeoutwrap.c
+OK: EXIT 0

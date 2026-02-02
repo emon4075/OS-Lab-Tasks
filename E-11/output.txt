@@ -1,0 +1,8 @@
+printf "pid,arrival,burst\nA,0,10\nB,1,2\nC,2,1" | python3 schedsim1.py
+
+ALG FCFS
+GANTT A@0-10 B@10-12 C@12-13
+OK: AVG_WAIT 6.33 AVG_TAT 10.67
+ALG SJF
+GANTT A@0-10 C@10-11 B@11-13
+OK: AVG_WAIT 6.00 AVG_TAT 10.33

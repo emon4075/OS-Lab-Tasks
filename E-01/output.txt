@@ -1,0 +1,4 @@
+./permcalc --mode 0777 --umask 0077
+
+OK: EFFECTIVE 0700
+OK: SYMBOLIC rwx------

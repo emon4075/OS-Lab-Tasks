@@ -1,0 +1,11 @@
+printf "5\n1 2 3 4 1" | python3 pagerepl.py --frames 3
+
+ALG FIFO
+OK: FAULTS 5
+OK: FINAL 4 1 3
+ALG LRU
+OK: FAULTS 5
+OK: FINAL 4 1 3
+ALG OPT
+OK: FAULTS 4
+OK: FINAL 1 4 3

@@ -1,0 +1,5 @@
+printf "pid,arrival,burst,priority\nX,0,5,10\nY,2,2,10" | python3 schedprio.py
+
+ALG PRIO AGING
+GANTT X@0-5 Y@5-7
+OK: AVG_WAIT 1.50 AVG_TAT 5.00

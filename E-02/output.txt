@@ -1,0 +1,5 @@
+printf "OperatingSystemsLab - Emon" > input_unique.txt
+./fdcopy --src input_unique.txt --dst output_unique.bin --force
+
+OK: COPIED 26 BYTES
+OK: CRC32 5e6c829b

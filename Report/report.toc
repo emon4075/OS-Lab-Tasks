@@ -1,0 +1,61 @@
+\contentsline {section}{\numberline {1}Experiment 1: UNIX Permission and umask Calculator}{3}{}%
+\contentsline {subsection}{\numberline {1.1}Source Code}{3}{}%
+\contentsline {subsection}{\numberline {1.2}Output}{5}{}%
+\contentsline {section}{\numberline {2}Experiment 2: POSIX File Copy with open/read/write}{6}{}%
+\contentsline {subsection}{\numberline {2.1}Source Code}{6}{}%
+\contentsline {subsection}{\numberline {2.2}Output}{9}{}%
+\contentsline {section}{\numberline {3}Experiment 3: Directory Listing and Metadata Report (ls + stat subset)}{10}{}%
+\contentsline {subsection}{\numberline {3.1}Source Code}{10}{}%
+\contentsline {subsection}{\numberline {3.2}Output}{13}{}%
+\contentsline {section}{\numberline {4}Experiment 4: grep-lite: Deterministic Text Pattern Search}{15}{}%
+\contentsline {subsection}{\numberline {4.1}Source Code}{15}{}%
+\contentsline {subsection}{\numberline {4.2}Output}{17}{}%
+\contentsline {section}{\numberline {5}Experiment 5: Process Spawner and Exit-Status Reporter (fork/exec/wait)}{18}{}%
+\contentsline {subsection}{\numberline {5.1}Source Code}{18}{}%
+\contentsline {subsection}{\numberline {5.2}Output}{20}{}%
+\contentsline {section}{\numberline {6}Experiment 6: Signal-Based Timeout Supervisor (sigaction + alarm + kill)}{21}{}%
+\contentsline {subsection}{\numberline {6.1}Source Code}{21}{}%
+\contentsline {subsection}{\numberline {6.2}Output}{23}{}%
+\contentsline {section}{\numberline {7}Experiment 7: Pipe-Based Filter Chain (pipe + dup2)}{24}{}%
+\contentsline {subsection}{\numberline {7.1}Source Code}{24}{}%
+\contentsline {subsection}{\numberline {7.2}Output}{27}{}%
+\contentsline {section}{\numberline {8}Experiment 8: Shared Memory Counter IPC (shm\_open \texttt {+} mmap \texttt {+} sem\_open)}{28}{}%
+\contentsline {subsection}{\numberline {8.1}Source Code}{28}{}%
+\contentsline {subsection}{\numberline {8.2}Output}{30}{}%
+\contentsline {section}{\numberline {9}Experiment 9: Threaded Deterministic Reducer (pthreads + mutex)}{31}{}%
+\contentsline {subsection}{\numberline {9.1}Source Code}{31}{}%
+\contentsline {subsection}{\numberline {9.2}Output}{33}{}%
+\contentsline {section}{\numberline {10}Experiment 10: Bounded Buffer Producer-Consumer with Semaphores (deterministic summary)}{34}{}%
+\contentsline {subsection}{\numberline {10.1}Source Code}{34}{}%
+\contentsline {subsection}{\numberline {10.2}Output}{37}{}%
+\contentsline {section}{\numberline {11}Experiment 11: CPU Scheduling Simulator I (FCFS and Non-preemptive SJF)}{38}{}%
+\contentsline {subsection}{\numberline {11.1}Source Code}{38}{}%
+\contentsline {subsection}{\numberline {11.2}Output}{40}{}%
+\contentsline {section}{\numberline {12}Experiment 12: CPU Scheduling Simulator II (Round Robin)}{41}{}%
+\contentsline {subsection}{\numberline {12.1}Source Code}{41}{}%
+\contentsline {subsection}{\numberline {12.2}Output}{43}{}%
+\contentsline {section}{\numberline {13}Experiment 13: Priority Scheduling Simulator (Non-preemptive with Aging)}{44}{}%
+\contentsline {subsection}{\numberline {13.1}Source Code}{44}{}%
+\contentsline {subsection}{\numberline {13.2}Output}{46}{}%
+\contentsline {section}{\numberline {14}Experiment 14: Deadlock Avoidance using Banker's Algorithm}{47}{}%
+\contentsline {subsection}{\numberline {14.1}Source Code}{47}{}%
+\contentsline {subsection}{\numberline {14.2}Input Text File}{49}{}%
+\contentsline {subsection}{\numberline {14.3}Output}{49}{}%
+\contentsline {section}{\numberline {15}Experiment 15: Deadlock Detection via Wait-For Graph Cycle}{50}{}%
+\contentsline {subsection}{\numberline {15.1}Source Code}{50}{}%
+\contentsline {subsection}{\numberline {15.2}Output}{51}{}%
+\contentsline {section}{\numberline {16}Experiment 16: Contiguous Memory Allocation Simulator (First/Best/Worst Fit)}{52}{}%
+\contentsline {subsection}{\numberline {16.1}Source Code}{52}{}%
+\contentsline {subsection}{\numberline {16.2}Output}{54}{}%
+\contentsline {section}{\numberline {17}Experiment 17: Paging Address Translation with Optional TLB}{55}{}%
+\contentsline {subsection}{\numberline {17.1}Source Code}{55}{}%
+\contentsline {subsection}{\numberline {17.2}Output}{57}{}%
+\contentsline {section}{\numberline {18}Experiment 18: Page Replacement Simulator (FIFO, LRU, OPT)}{58}{}%
+\contentsline {subsection}{\numberline {18.1}Source Code}{58}{}%
+\contentsline {subsection}{\numberline {18.2}Output}{60}{}%
+\contentsline {section}{\numberline {19}Experiment 19: File Allocation Strategy Simulator (Contiguous, Linked, Indexed)}{61}{}%
+\contentsline {subsection}{\numberline {19.1}Source Code}{61}{}%
+\contentsline {subsection}{\numberline {19.2}Output}{63}{}%
+\contentsline {section}{\numberline {20}Experiment 20: Disk Scheduling Simulator (FCFS, SSTF, SCAN, C-SCAN)}{64}{}%
+\contentsline {subsection}{\numberline {20.1}Source Code}{64}{}%
+\contentsline {subsection}{\numberline {20.2}Output}{67}{}%

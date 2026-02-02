@@ -1,0 +1,14 @@
+printf "2\n45 55" | python3 disksched.py --max 100 --start 50 --dir right
+
+ALG FCFS
+OK: ORDER 45 55
+OK: MOVES 15
+ALG SSTF
+OK: ORDER 45 55
+OK: MOVES 15
+ALG SCAN
+OK: ORDER 55 45
+OK: MOVES 105
+ALG C-SCAN
+OK: ORDER 55 45
+OK: MOVES 195
